@@ -1,0 +1,19 @@
+{
+  "specs": [
+    ["A-45", "bore diameter", 32.000, -0.000, 0.025, "mm", "CP-A45 rev C op 30"],
+    ["A-45", "face flatness", 0, 0, 0.02, "mm", "CP-A45 rev C op 40"],
+    ["A-45", "surface roughness Ra", 0.8, 0, 0.4, "µm", "CP-A45 rev C op 30"],
+    ["B-12", "outer diameter", 48.000, -0.016, 0, "mm", "CP-B12 rev A op 20"],
+    ["B-12", "overall length", 120.0, -0.1, 0.1, "mm", "CP-B12 rev A op 20"],
+    ["C-07", "wall thickness", 2.5, -0.1, 0.1, "mm", "CP-C07 rev B op 10"],
+    ["C-07", "flash height", 0, 0, 0.1, "mm", "CP-C07 rev B op 10"]
+  ],
+  "complaints": [
+    ["CC-0011", "A-45", "Sundaram Motors", "12 pcs A-45 bore oversize (32.031) found at customer incoming", "Spindle runout on M4 after belt slip; bore boring bar chatter", "2026-09-18"],
+    ["CC-0014", "C-07", "Pune Auto Plast", "Short shot and flash on C-07 batch 0921", "Barrel zone 3 heater band failed; temperature low", "2026-10-02"]
+  ],
+  "ncrs": [
+    ["NCR-0005", "A-45", "B2611-03", "Bore oversize 32.028", 18, "closed", false, "U03", "2026-11-03"],
+    ["NCR-0006", "B-12", "B2611-21", "OD undersize 47.979", 6, "open", true, "U03", "2026-11-27"]
+  ]
+}

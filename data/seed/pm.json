@@ -1,0 +1,32 @@
+{
+  "plans": [
+    { "id": "PM-M4-W", "machine_id": "M4", "frequency": "weekly", "due_date": "2026-12-05" },
+    { "id": "PM-M1-W", "machine_id": "M1", "frequency": "weekly", "due_date": "2026-12-08" },
+    { "id": "PM-M3-M", "machine_id": "M3", "frequency": "monthly", "due_date": "2026-12-10" },
+    { "id": "PM-M6-W", "machine_id": "M6", "frequency": "weekly", "due_date": "2026-12-06" }
+  ],
+  "steps": {
+    "HMC-500": [
+      [1, "Check way lube tank level (sight glass)", 50, 100, "%"],
+      [2, "Check spindle chiller outlet temperature at idle", 18, 24, "°C"],
+      [3, "Check spindle belt tension: deflection at mid-span with 30 N", 4, 6, "mm"],
+      [4, "Check main air pressure at FRL", 5.5, 6.5, "bar"],
+      [5, "Clean coolant tank chip screen and check coolant concentration", 5, 8, "% Brix"],
+      [6, "Check X/Y/Z way wipers for damage (visual)", null, null, null],
+      [7, "Run spindle 10 min at 6000 rpm; record bearing housing temperature", null, 45, "°C"]
+    ],
+    "HP-150T": [
+      [1, "Check hydraulic oil level", 60, 100, "%"],
+      [2, "Check hydraulic oil temperature after 30 min running", 35, 55, "°C"],
+      [3, "Check main system pressure at gauge", 200, 220, "bar"],
+      [4, "Test light curtain stops ram (test rod)", null, null, null],
+      [5, "Check for leaks at main cylinder gland (visual)", null, null, null]
+    ],
+    "SC-37": [
+      [1, "Check oil level in sight glass", 50, 100, "%"],
+      [2, "Record discharge temperature", 70, 95, "°C"],
+      [3, "Record discharge pressure", 7, 8, "bar"],
+      [4, "Drain condensate from receiver", null, null, null]
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+[
+  { "line": "Line 1", "date": "2026-12-05", "shift_code": "A", "supervisor_id": "U06" },
+  { "line": "Line 2", "date": "2026-12-05", "shift_code": "A", "supervisor_id": "U06" },
+  { "line": "Line 1", "date": "2026-12-05", "shift_code": "B", "supervisor_id": "U06" },
+  { "line": "Line 2", "date": "2026-12-05", "shift_code": "B", "supervisor_id": "U06" }
+]

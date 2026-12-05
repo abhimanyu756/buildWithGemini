@@ -1,0 +1,5 @@
+# title: Quality A-45 | language: en | machine_id: M4
+[03/11/26, 4:40 PM] Priya: A-45 bore 32.028 on air gauge, out of tolerance (32.000-32.025). Holding batch B2611-03, NCR-0005 raised
+[03/11/26, 4:45 PM] Mahesh: boring bar insert changed at 3 pm, offset ok
+[03/11/26, 5:10 PM] Senthil: check spindle runout also. last time Sundaram complaint was runout after belt slip on M4
+[03/11/26, 5:40 PM] Priya: runout 2 microns ok. it was the boring bar offset entered wrong (+0.03). corrected, first-off 32.012

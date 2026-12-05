@@ -1,0 +1,6 @@
+[
+  { "id": "WO-1038", "machine_id": "M3", "type": "breakdown", "priority": "high", "status": "waiting_parts", "symptom": "Ram drifts down, P-10 pressure not reached. Main cylinder seal kit SK-150 needed (stock nil).", "assigned_to": "U01", "created_by": "U06", "opened_at": "2026-12-02T09:30:00+05:30" },
+  { "id": "WO-1040", "machine_id": "M6", "type": "request", "priority": "medium", "status": "open", "symptom": "Air-oil separator AOS-37 dP high (0.9 bar); change at next stop.", "assigned_to": "U05", "created_by": "U05", "opened_at": "2026-12-03T11:00:00+05:30" },
+  { "id": "WO-1041", "machine_id": "M2", "type": "pm", "priority": "low", "status": "in_progress", "symptom": "Monthly PM: belt tension, motor fan, chuck jaw grease.", "assigned_to": "U01", "created_by": "U06", "opened_at": "2026-12-04T07:15:00+05:30" },
+  { "id": "WO-1042", "machine_id": "M5", "type": "request", "priority": "medium", "status": "open", "symptom": "Injection pressure drifting low; check ring CHK-220 inspection.", "assigned_to": "U05", "created_by": "U06", "opened_at": "2026-12-04T16:40:00+05:30" }
+]

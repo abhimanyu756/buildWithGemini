@@ -1,0 +1,10 @@
+[
+  { "id": "U01", "name": "Ravi Kumar", "role": "technician", "skills": ["cnc", "hydraulics", "general"], "languages": ["hi", "en"], "shift": "A", "phone": "+91-90000-00001" },
+  { "id": "U02", "name": "Senthil Murugan", "role": "technician", "skills": ["spindle", "cnc", "bearings", "senior"], "languages": ["ta", "en"], "shift": "A", "phone": "+91-90000-00002" },
+  { "id": "U03", "name": "Priya Nair", "role": "quality", "skills": ["inspection", "cmm", "ncr"], "languages": ["en", "ta", "hi"], "shift": "A", "phone": "+91-90000-00003" },
+  { "id": "U04", "name": "Mahesh Patil", "role": "operator", "skills": ["hmc", "setup"], "languages": ["mr", "hi"], "shift": "A", "phone": "+91-90000-00004" },
+  { "id": "U05", "name": "Anil Gowda", "role": "technician", "skills": ["electrical", "plc", "compressor"], "languages": ["kn", "en", "hi"], "shift": "B", "phone": "+91-90000-00005" },
+  { "id": "U06", "name": "Sunita Sharma", "role": "supervisor", "skills": ["maintenance", "planning"], "languages": ["hi", "en"], "shift": "A", "phone": "+91-90000-00006" },
+  { "id": "U07", "name": "Imran Shaikh", "role": "stores", "skills": ["inventory"], "languages": ["hi", "en"], "shift": "A", "phone": "+91-90000-00007" },
+  { "id": "U08", "name": "Deepak Yadav", "role": "ehs", "skills": ["loto", "safety"], "languages": ["hi", "en"], "shift": "B", "phone": "+91-90000-00008" }
+]

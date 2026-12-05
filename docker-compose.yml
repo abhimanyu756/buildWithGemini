@@ -1,0 +1,12 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: saathi, POSTGRES_PASSWORD: saathi, POSTGRES_DB: saathi }
+    # 5433 on the host: 5432 is taken by a local Homebrew Postgres.
+    ports: ["5433:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saathi"]
+      interval: 3s
+      retries: 20
+volumes: { pgdata: {} }

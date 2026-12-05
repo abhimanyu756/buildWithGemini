@@ -1,0 +1,6 @@
+# title: Moulding shop (Kannada) | language: kn | machine_id: M5
+[01/10/26, 6:05 AM] Anil: M5 nalli C-07 short shot mattu flash barthide
+[01/10/26, 6:07 AM] Priya: batch hold maadi, NCR haakteeni
+[01/10/26, 6:30 AM] Anil: ಝೋನ್ 3 ತಾಪಮಾನ ಕಡಿಮೆ ಇದೆ, heater band current 0 A. band hogide
+[01/10/26, 7:15 AM] Anil: HB-220-60 haakide, LOTO maadi 60 degree kelage tanda mele. ಈಗ ಎಲ್ಲಾ ಝೋನ್ ಸರಿ ಇದೆ
+[01/10/26, 7:20 AM] Priya: first-off ok, wall thickness 2.48

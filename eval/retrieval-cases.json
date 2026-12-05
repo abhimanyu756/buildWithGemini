@@ -1,0 +1,22 @@
+[
+  { "id": "r01", "lang": "hinglish", "en": "E-217 spindle overtemperature cause and fix", "orig": "Machine 4 pe E-217 alarm aa raha hai, spindle garam ho raha hai", "machine": "M4", "expect": ["Ticket #4521", "Ticket #4467", "Manual HMC-500 §7.3"] },
+  { "id": "r02", "lang": "hi", "en": "spindle overheating belt loose fix", "orig": "स्पिंडल बहुत गरम हो रहा है, क्या करें?", "machine": "M4", "expect": ["Ticket #4521", "Manual HMC-500 §7.3", "Ticket #4467"] },
+  { "id": "r03", "lang": "en", "en": "how to check spindle belt tension deflection", "orig": "how do I check spindle belt tension", "machine": "M4", "expect": ["OPL-001", "Manual HMC-500 §7.3", "Manual HMC-500 §8"] },
+  { "id": "r04", "lang": "en", "en": "belt tension fix for spindle overtemperature from senior technician chat", "orig": "what did Senthil say about the E-217 belt fix", "machine": "M4", "expect": ["Chat \"Line 2 maintenance (Tamil)\""] },
+  { "id": "r05", "lang": "ta", "en": "spindle getting hot alarm E-217 what to check", "orig": "M4 la spindle romba soodaa irukku, E-217 varuthu, enna check pannanum?", "machine": "M4", "expect": ["Chat \"Line 2 maintenance (Tamil)\"", "Manual HMC-500 §7.3", "Ticket #4467"] },
+  { "id": "r06", "lang": "hinglish", "en": "motor plate bolt torque value spindle belt", "orig": "motor plate bolt ka torque kitna hai", "machine": "M4", "expect": ["Manual HMC-500 §7.3", "Manual HMC-500 §8", "OPL-001"] },
+  { "id": "r07", "lang": "en", "en": "LOTO lockout procedure before removing spindle cover", "orig": "lockout steps before opening spindle cover", "machine": "M4", "expect": ["SOP-LOTO-HMC-500", "Manual HMC-500 §1.2"] },
+  { "id": "r08", "lang": "hi", "en": "hydraulic press oil temperature high", "orig": "प्रेस का तेल बहुत गरम है P-02", "machine": "M3", "expect": ["Chat \"Line 1 रखरखाव\"", "Manual HP-150T §4.1"] },
+  { "id": "r09", "lang": "kn", "en": "short shot flash heater band zone 3 failed", "orig": "C-07 short shot mattu flash barthide", "machine": "M5", "expect": ["Chat \"Moulding shop (Kannada)\"", "Ticket #4502", "Manual IM-220 §4.1", "Complaint CC-0014"] },
+  { "id": "r10", "lang": "en", "en": "heater band current check clamp meter", "orig": "how to check heater band", "machine": "M5", "expect": ["OPL-003", "Manual IM-220 §4.1"] },
+  { "id": "r11", "lang": "hinglish", "en": "turret index timeout chips in coupling", "orig": "turret index nahi ho raha A-20", "machine": "M2", "expect": ["OPL-005", "Manual TL-250 §4.3", "Manual TL-250 §2"] },
+  { "id": "r12", "lang": "en", "en": "A-45 bore diameter tolerance specification", "orig": "A-45 bore spec", "machine": null, "expect": ["CP-A45 rev C"] },
+  { "id": "r13", "lang": "en", "en": "A-45 bore oversize customer complaint root cause", "orig": "A-45 bore oversize complaint", "machine": null, "expect": ["Complaint CC-0011", "Chat \"Quality A-45\""] },
+  { "id": "r14", "lang": "hinglish", "en": "compressor discharge temperature high trip", "orig": "compressor temp high trip ho gaya", "machine": "M6", "expect": ["Chat \"Utilities group\"", "Ticket #4540"] },
+  { "id": "r15", "lang": "en", "en": "spindle chiller filter cleaning E-220", "orig": "chiller filter cleaning", "machine": "M4", "expect": ["OPL-002", "Manual HMC-500 §7.4"] },
+  { "id": "r16", "lang": "en", "en": "tool unclamp failure drawbar springs", "orig": "E-231 tool unclamp fail", "machine": "M1", "expect": ["Manual HMC-500 §7.5", "Manual HMC-500 §4.2"] },
+  { "id": "r17", "lang": "en", "en": "light curtain daily test procedure press", "orig": "light curtain test", "machine": "M3", "expect": ["OPL-004", "Manual HP-150T §4.4"] },
+  { "id": "r18", "lang": "en", "en": "setup parameters for part A-45 boring spindle speed", "orig": "A-45 setup sheet", "machine": "M4", "expect": ["SOP-SET-A45 rev 4"] },
+  { "id": "r19", "lang": "hinglish", "en": "rear bearing 6205 noise replaced motor pulley", "orig": "6205 bearing kab badla tha", "machine": "M4", "expect": ["Ticket #4498", "Manual HMC-500 §5"] },
+  { "id": "r20", "lang": "en", "en": "coolant concentration range refractometer", "orig": "coolant concentration kitna hona chahiye", "machine": "M4", "expect": ["Manual HMC-500 §6.3", "SOP-PM-HMC-500", "Manual HMC-500 §6.1"] }
+]

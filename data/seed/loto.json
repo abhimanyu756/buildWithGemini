@@ -1,0 +1,37 @@
+{
+  "HMC-500": [
+    [1, "Inform operator and supervisor; put the machine in emergency stop and note the spindle position.", "communication"],
+    [2, "Switch OFF main isolator Q1 on the electrical cabinet and fix your personal padlock and tag.", "electrical"],
+    [3, "Close the main pneumatic ball valve at the FRL and fix the lockout; bleed residual air with the dump valve.", "pneumatic"],
+    [4, "Wait 5 minutes for spindle drive DC bus to discharge; check the drive CHARGE LED is off.", "stored electrical"],
+    [5, "Try to start: press cycle start and spindle jog to verify zero energy.", "verification"],
+    [6, "Lower or block the Z axis / headstock with the support block before removing the spindle cover.", "gravity"]
+  ],
+  "TL-250": [
+    [1, "Inform operator; press emergency stop.", "communication"],
+    [2, "Switch OFF main isolator and fix padlock and tag.", "electrical"],
+    [3, "Release chuck hydraulic pressure and lock the hydraulic power pack isolator.", "hydraulic"],
+    [4, "Verify zero energy: try cycle start and chuck clamp.", "verification"]
+  ],
+  "HP-150T": [
+    [1, "Inform operator and supervisor; bring the ram to bottom dead centre or insert safety blocks.", "gravity"],
+    [2, "Switch OFF main isolator and fix padlock and tag.", "electrical"],
+    [3, "Stop the hydraulic pump and release accumulator pressure via the dump valve; gauge must read 0 bar.", "hydraulic"],
+    [4, "Insert the mechanical ram safety block and pin it.", "gravity"],
+    [5, "Verify zero energy: try two-hand start and jog.", "verification"]
+  ],
+  "IM-220": [
+    [1, "Inform operator; stop the cycle and purge the barrel if heating will be turned off.", "communication"],
+    [2, "Switch OFF main isolator and heater isolator; fix padlocks and tags.", "electrical"],
+    [3, "Release hydraulic accumulator pressure; gauge must read 0 bar.", "hydraulic"],
+    [4, "Barrel and nozzle stay hot: wear heat gloves; check temperature is below 60 °C before touching heater bands.", "thermal"],
+    [5, "Verify zero energy: try mould open/close and injection jog.", "verification"]
+  ],
+  "SC-37": [
+    [1, "Stop compressor from panel and wait for unload cycle to finish.", "communication"],
+    [2, "Switch OFF main isolator and fix padlock and tag.", "electrical"],
+    [3, "Close discharge isolation valve and lock it; vent the separator tank until gauge reads 0 bar.", "pneumatic"],
+    [4, "Let oil cool below 60 °C before opening the oil filler or separator.", "thermal"],
+    [5, "Verify zero energy: try start from panel.", "verification"]
+  ]
+}

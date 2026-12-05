@@ -1,0 +1,9 @@
+# title: Line 2 maintenance (Tamil) | language: ta | machine_id: M4
+[18/09/26, 10:42 PM] Karthik: M4 la E-217 alarm vanthuruchu, spindle romba soodaa irukku
+[18/09/26, 10:44 PM] Senthil: chiller oduthaa? filter check pannu
+[18/09/26, 10:51 PM] Karthik: chiller ok anna, 20 degree kaatuthu
+[18/09/26, 10:53 PM] Senthil: அப்போ belt tension பாரு. LOTO போட்டு spindle cover எடு. நடுவுல அமுக்கினா 4–6 mm தான் வளையணும். அதுக்கு மேல இருந்தா belt slip ஆகுது, அதான் சூடு.
+[18/09/26, 11:20 PM] Karthik: 9 mm irukku anna, romba loose
+[18/09/26, 11:22 PM] Senthil: motor plate la rendu M12 tension bolt irukku, adjust pannu 5 mm varaikum. aprom motor plate bolt 80 Nm torque. belt glaze aagi irundha maathidu, SB-8M-1200 store la irukku
+[18/09/26, 11:58 PM] Karthik: பண்ணிட்டேன். O9001 warm-up ஓட்டினேன், 15 நிமிஷம் temperature 38 degree தான். alarm வரலை 👍
+[18/09/26, 11:59 PM] Senthil: சூப்பர். 8 மணி நேரம் கழிச்சு திரும்ப tension check பண்ணு, புது adjust பண்ணா stretch ஆகும்

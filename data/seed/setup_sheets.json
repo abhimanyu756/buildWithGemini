@@ -1,0 +1,8 @@
+[
+  { "part_no": "A-45", "machine_model": "HMC-500", "tooling": "T1 face mill 63 mm; T4 drill 8.5 mm; T7 boring bar 31.8-32.2 mm; T9 tap M10", "sop_ref": "SOP-SET-A45 rev 4",
+    "parameters": { "program": "O4501", "fixture": "FX-A45-02 (hydraulic, 45 bar clamp)", "work_offset": "G54", "spindle_rpm_boring": 1800, "feed_boring_mm_min": 120, "coolant": "through-spindle ON, 20 bar", "first_off_check": "bore 32.000-32.025 on air gauge" } },
+  { "part_no": "B-12", "machine_model": "TL-250", "tooling": "T1 CNMG 120408 rough; T3 VNMG finish; T5 parting 3 mm", "sop_ref": "SOP-SET-B12 rev 2",
+    "parameters": { "program": "O1201", "chuck_pressure_bar": 18, "jaws": "soft jaws bored to 47.9", "css_m_min": 220, "max_rpm": 3000, "first_off_check": "OD 47.984-48.000 micrometer" } },
+  { "part_no": "C-07", "machine_model": "IM-220", "tooling": "Mould MLD-C07-4C (4 cavity)", "sop_ref": "SOP-SET-C07 rev 3",
+    "parameters": { "material": "PP copolymer, dried 2 h at 80 °C", "barrel_zones_c": [190, 200, 210, 215], "mould_temp_c": 40, "injection_pressure_bar": 650, "hold_pressure_bar": 400, "cooling_s": 12, "cycle_s": 28 } }
+]

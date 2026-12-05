@@ -1,0 +1,31 @@
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { env } from './config.js';
+import { pool } from './db/client.js';
+import { adminRouter } from './routes/admin.js';
+import { sessionRouter } from './routes/session.js';
+import { toolsRouter } from './routes/tools.js';
+
+export function createApp() {
+  const app = express();
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+  app.use(cors({ origin: env.CORS_ORIGIN.split(',') }));
+  app.use(express.json({ limit: '256kb' }));
+
+  app.get('/healthz', async (_req, res) => {
+    await pool.query('SELECT 1');
+    res.json({ ok: true, model: env.GEMINI_LIVE_MODEL, gemini: Boolean(env.GEMINI_API_KEY) });
+  });
+  app.use('/api', sessionRouter, toolsRouter, adminRouter);
+
+  // Production: serve the built web app from the same origin (single Cloud Run service).
+  const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+  if (existsSync(web)) {
+    app.use(express.static(web));
+    app.get(/^\/(?!api|socket\.io|healthz).*/, (_req, res) => res.sendFile(web + 'index.html'));
+  }
+  return app;
+}

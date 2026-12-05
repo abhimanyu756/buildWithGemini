@@ -1,0 +1,8 @@
+[
+  { "id": "M1", "name": "Machine 1 (HMC Line 1)", "model": "HMC-500", "line": "Line 1", "location": "Bay A", "qr_code": "QR-M1", "criticality": "A" },
+  { "id": "M2", "name": "Machine 2 (CNC Lathe)", "model": "TL-250", "line": "Line 1", "location": "Bay A", "qr_code": "QR-M2", "criticality": "B" },
+  { "id": "M3", "name": "Machine 3 (Hydraulic Press)", "model": "HP-150T", "line": "Line 1", "location": "Bay B", "qr_code": "QR-M3", "criticality": "A" },
+  { "id": "M4", "name": "Machine 4 (HMC Line 2)", "model": "HMC-500", "line": "Line 2", "location": "Bay C", "qr_code": "QR-M4", "criticality": "A" },
+  { "id": "M5", "name": "Machine 5 (Injection Moulding)", "model": "IM-220", "line": "Line 2", "location": "Bay D", "qr_code": "QR-M5", "criticality": "B" },
+  { "id": "M6", "name": "Compressor 1", "model": "SC-37", "line": "Utilities", "location": "Compressor room", "qr_code": "QR-M6", "criticality": "A" }
+]

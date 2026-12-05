@@ -1,0 +1,7 @@
+node_modules
+**/node_modules
+apps/web/dist
+.env
+data/.cache
+eval/audio
+.git

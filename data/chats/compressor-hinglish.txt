@@ -1,0 +1,6 @@
+# title: Utilities group | language: hinglish | machine_id: M6
+[20/11/26, 11:00 AM] Anil: compressor C-11 discharge temp high trip, 102 degree
+[20/11/26, 11:05 AM] Anil: cooler fins pe bahut dust tha, air se blow kiya
+[20/11/26, 11:30 AM] Anil: oil level bhi kam tha, CO-SC46 top up kiya. ab 86 degree
+[20/11/26, 11:31 AM] Imran: AOS-37 separator stock me zero hai, PR dalna padega
+[20/11/26, 11:35 AM] Anil: haan, separator dP bhi badh raha hai, next month change karna padega

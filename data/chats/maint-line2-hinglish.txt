@@ -1,0 +1,8 @@
+# title: Line 2 maintenance group (Hinglish) | language: hinglish | machine_id: M4
+[14/10/26, 2:14 PM] Ravi: M4 fir se E-217 de raha hai yaar
+[14/10/26, 2:15 PM] Sunita: kitna time se? production wale puch rahe hain
+[14/10/26, 2:16 PM] Ravi: 20 min. coolant theek hai, chiller bhi chal raha hai
+[14/10/26, 2:17 PM] Ravi: Senthil anna ne last time belt bola tha na?
+[14/10/26, 2:31 PM] Ravi: haan belt dheela tha, 8 mm deflection. tight kiya 5 mm, fan bhi saaf kiya, bahut dust tha
+[14/10/26, 3:05 PM] Ravi: temp normal, machine chalu. ticket me daal diya
+[14/10/26, 3:06 PM] Sunita: 👍 PM me weekly belt check add karo M4 ke liye
