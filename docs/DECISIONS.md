@@ -20,3 +20,13 @@
 | 2026-12-05 | `us-central1`, not `global` / `asia-south1` | Probed (`npm run probe:vertex <location>`): `gemini-3.8-live` and `gemini-embedding-001` are both served in us-central1; `global` has neither. |
 | 2026-12-05 | **Live via server proxy** (spec §4.2) when on Vertex: browser ⇄ `/live` WebSocket ⇄ Vertex Live | Vertex has no ephemeral tokens and the browser must never hold Cloud credentials. `POST /api/session` returns a one-time 60 s ticket instead. Tool calls run server-side (no browser round trip) and are mirrored to the browser for captions, source chips and the confirm card. The proxy resumes upstream on `goAway` using the session-resumption handle (stored on `ops.sessions`). The direct ephemeral-token path is kept for the Gemini API (`GEMINI_API_KEY`, Vertex off). |
 | 2026-12-05 | Measured: Vertex Live, us-central1, text turn with one tool call → first audio 1.7–1.9 s | Baseline before VAD/region tuning; the browser's latency bar measures the spoken path. |
+
+## 2026-12-06 — Phase 7 deploy (Cloud Run + Cloud SQL, asia-south1)
+- Cloud Run `saathi` and Cloud SQL `saathi-db` (db-f1-micro, PG16 + pgvector) in asia-south1; Vertex Live stays in us-central1 (only region serving gemini-3.8-live). One cross-region hop either way.
+- `--max-instances 1`: Socket.IO rooms and /live tickets are in-process memory; a second instance would split the control room and 401 the WebSocket. `--timeout 3600` so Cloud Run doesn't cut WebSocket voice sessions at 300 s.
+- Dedicated service account `saathi-run` (aiplatform.user, cloudsql.client, secretmanager.secretAccessor). DB password only in Secret Manager.
+- Data: fresh migrate + seed, embedding cache copied from local, ingest: 157/157 cache hits, zero re-embedding.
+- `.gcloudignore` added: `--source` uploads honour .gitignore, which excludes the temporary root Dockerfile.
+- Cloud Run's front end reserves `/healthz`; `/api/health` is the alias used in production.
+- Verified remotely: text turn over wss /live → lookup_alarm 9 ms → Hinglish answer citing §7.3 + #4521, first audio 1.9 s.
+- Budget: INR 9000 (~USD 100), alerts 25/50/75/90 %. Billing account currency is INR, so a USD amount is rejected.

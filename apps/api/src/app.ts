@@ -15,7 +15,8 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGIN.split(',') }));
   app.use(express.json({ limit: '256kb' }));
 
-  app.get('/healthz', async (_req, res) => {
+  // /healthz locally; /api/health on Cloud Run, whose front end reserves /healthz.
+  app.get(['/healthz', '/api/health'], async (_req, res) => {
     await pool.query('SELECT 1');
     res.json({ ok: true, model: env.GEMINI_LIVE_MODEL, backend: env.GOOGLE_GENAI_USE_VERTEXAI ? 'vertex' : env.GEMINI_API_KEY ? 'gemini-api' : 'none' });
   });

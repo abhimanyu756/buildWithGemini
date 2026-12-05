@@ -1,0 +1,31 @@
+# What `gcloud run deploy --source .` uploads to Cloud Build.
+# This file replaces .gitignore for uploads; without it the temporary root Dockerfile (git-ignored) is skipped.
+.gcloudignore
+.git/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.tsbuildinfo
+coverage/
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets: never upload
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# Not needed in the image
+data/
+eval/
+docs/
+*.sql
+!apps/api/src/db/migrations/*.sql
+*.dump
