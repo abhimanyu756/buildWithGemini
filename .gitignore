@@ -1,8 +1,47 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+build/
+*.tsbuildinfo
+.vite/
+
+# Secrets and credentials (never commit)
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+application_default_credentials.json
+
+# Local data and caches
 data/.cache/
-*.log
-.DS_Store
+*.sql
+!apps/api/src/db/migrations/*.sql
+*.dump
+pgdata/
+
+# Eval audio (large; regenerate or keep outside git)
 eval/audio/**/*.wav
+eval/audio/**/*.mp3
+eval/results/
+
+# Tests and coverage
+coverage/
+.vitest/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Deploy: infra/deploy.sh copies infra/Dockerfile to the root temporarily
+/Dockerfile
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
