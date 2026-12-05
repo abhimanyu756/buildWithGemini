@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const Env = z.object({
   GEMINI_API_KEY: z.string().default(''),
+  // Vertex AI mode: auth via Application Default Credentials (gcloud locally, service account on Cloud Run).
+  GOOGLE_GENAI_USE_VERTEXAI: z.string().default('false').transform((v) => v === 'true' || v === '1'),
+  GCP_PROJECT_ID: z.string().default('buildwithgemini-516813'),
+  GCP_LOCATION: z.string().default('us-central1'),
   GEMINI_LIVE_MODEL: z.string().default('gemini-3.8-live'),
   GEMINI_FLASH_MODEL: z.string().default('gemini-3.8-flash'),
   GEMINI_EMBED_MODEL: z.string().default('gemini-embedding-001'),

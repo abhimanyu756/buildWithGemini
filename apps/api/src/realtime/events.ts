@@ -6,7 +6,7 @@ import type { Emit } from '../tools/registry.js';
 let io: Server<ClientEvents, ServerEvents> | null = null;
 
 export function initRealtime(http: HttpServer, corsOrigin: string | string[]) {
-  io = new Server<ClientEvents, ServerEvents>(http, { cors: { origin: corsOrigin } });
+  io = new Server<ClientEvents, ServerEvents>(http, { cors: { origin: corsOrigin }, destroyUpgrade: false }); // /live upgrades are handled by the Live proxy
   io.on('connection', (s) => {
     s.on('join', (room) => {
       if (room === 'control-room' || /^session:[0-9a-f-]{36}$/.test(room)) s.join(room);

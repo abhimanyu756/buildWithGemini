@@ -10,6 +10,8 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
       '/socket.io': { target: 'http://localhost:8080', ws: true },
+      '/live': { target: 'ws://localhost:8080', ws: true },
+      '/healthz': 'http://localhost:8080',
     },
   },
 });

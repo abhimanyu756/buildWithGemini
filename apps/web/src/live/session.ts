@@ -21,7 +21,24 @@ export interface AgentEvents {
   toolActivity: (name: string | null) => void;
 }
 
-interface SessionResp { token: string; sessionId: string; model: string; remainingMinutes: number; idleTimeoutS: number; config: LiveConnectConfig }
+interface SessionResp { mode: 'direct' | 'proxy'; token: string; sessionId: string; model: string; remainingMinutes: number; idleTimeoutS: number; config?: LiveConnectConfig }
+
+/** What the agent needs from a Live connection, whichever way it is made. */
+interface Transport {
+  audio(b64: string): void;
+  audioEnd(): void;
+  text(t: string): void;
+  close(): void;
+}
+
+function proxyUrl(ticket: string) {
+  const base = import.meta.env.DEV ? '' : ((import.meta.env.VITE_API_BASE as string) || '');
+  const u = new URL(base || window.location.origin);
+  u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
+  u.pathname = '/live';
+  u.search = `ticket=${encodeURIComponent(ticket)}`;
+  return u.toString();
+}
 
 let bubbleSeq = 0;
 
@@ -36,7 +53,9 @@ export function detectLang(t: string): string {
 }
 
 export class LiveAgent {
-  private session: Session | null = null;
+  private session: Session | null = null; // direct mode only
+  private transport: Transport | null = null;
+  private mode: 'direct' | 'proxy' = 'direct';
   private mic = new Mic((c) => this.onMicChunk(c.base64, c.rms));
   private player: Player | null = null;
   private latency = new LatencyTracker((t) => this.reportTurn(t));
@@ -89,18 +108,78 @@ export class LiveAgent {
     });
     this.sessionId = s.sessionId;
     this.idleTimeoutS = s.idleTimeoutS;
+    this.mode = s.mode;
     socket.emit('join', `session:${s.sessionId}`);
     this.on.info?.({ remainingMinutes: s.remainingMinutes, sessionId: s.sessionId });
+    if (s.mode === 'proxy') await this.connectProxy(s.token);
+    else await this.connectDirect(s);
+  }
+
+  /** Gemini Developer API: browser -> Gemini Live directly with an ephemeral token. */
+  private async connectDirect(s: SessionResp) {
     const ai = new GoogleGenAI({ apiKey: s.token, httpOptions: { apiVersion: 'v1alpha' } });
-    this.session = await ai.live.connect({
+    const session = await ai.live.connect({
       model: s.model,
       config: s.config, // also locked server-side in the token
       callbacks: {
         onopen: () => this.setState('listening'),
         onmessage: (m) => this.onMessage(m),
         onerror: (e) => this.on.info?.({ error: `Live error: ${(e as ErrorEvent).message ?? 'unknown'}` }),
-        onclose: (e) => this.onClose(e),
+        onclose: (e) => { if (this.session === session) this.onClose(e.reason); },
       },
+    });
+    this.session = session;
+    this.transport = {
+      audio: (data) => session.sendRealtimeInput({ audio: { data, mimeType: 'audio/pcm;rate=16000' } }),
+      audioEnd: () => session.sendRealtimeInput({ audioStreamEnd: true }),
+      text: (text) => session.sendRealtimeInput({ text }),
+      close: () => session.close(),
+    };
+  }
+
+  /** Vertex AI: browser -> our /live proxy (one-time ticket) -> Gemini Live. Tools run on the server. */
+  private connectProxy(ticket: string) {
+    return new Promise<void>((resolve, reject) => {
+      const ws = new WebSocket(proxyUrl(ticket));
+      let ready = false;
+      ws.onmessage = (ev) => {
+        const m = JSON.parse(ev.data as string);
+        switch (m.type) {
+          case 'ready':
+            if (!ready) { ready = true; resolve(); }
+            if (m.resumed) this.pushSystem('Reconnected');
+            this.setState('listening');
+            break;
+          case 'server': this.onMessage(m.msg as LiveServerMessage); break;
+          case 'tool':
+            this.finishUserBubble();
+            this.setState('thinking');
+            this.on.toolActivity?.(m.name);
+            break;
+          case 'tool_result':
+            this.applyToolResult(m.name, m.ok, m.result, m.latencyMs);
+            this.on.toolActivity?.(null);
+            break;
+          case 'reconnecting': this.pushSystem('Reconnecting…'); break;
+          case 'error':
+            this.on.info?.({ error: m.message });
+            if (!ready) reject(new Error(m.message));
+            break;
+        }
+      };
+      ws.onerror = () => { if (!ready) reject(new Error('Could not reach the Live proxy')); };
+      ws.onclose = (e) => {
+        if (!ready) { reject(new Error(e.reason || 'Live proxy closed')); return; }
+        if (this.transport === t) this.onClose(e.reason);
+      };
+      const sendJson = (o: unknown) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(o)); };
+      const t: Transport = {
+        audio: (data) => sendJson({ type: 'audio', data }),
+        audioEnd: () => sendJson({ type: 'audioEnd' }),
+        text: (text) => sendJson({ type: 'text', text }),
+        close: () => ws.close(1000),
+      };
+      this.transport = t;
     });
   }
 
@@ -109,20 +188,22 @@ export class LiveAgent {
     clearInterval(this.heartbeatTimer);
     clearInterval(this.idleTimer);
     await this.heartbeat(true);
-    this.session?.close();
+    const t = this.transport;
+    this.transport = null;
     this.session = null;
+    t?.close();
     await this.mic.stop();
     await this.player?.close();
     this.player = null;
     this.setState('idle');
   }
 
-  private onClose(e: CloseEvent) {
+  private onClose(reason?: string) {
     if (this.closing) return;
-    // Unexpected close (network, 10-minute connection limit): resume if we have a handle.
-    if (this.resumeHandle && !this.reconnecting) void this.reconnect();
+    // Unexpected close (network, 10-minute connection limit): resume. In proxy mode the server keeps the handle.
+    if ((this.resumeHandle || this.mode === 'proxy') && !this.reconnecting) void this.reconnect();
     else {
-      this.on.info?.({ error: `Session closed${e.reason ? `: ${e.reason}` : ''}` });
+      this.on.info?.({ error: `Session closed${reason ? `: ${reason}` : ''}` });
       void this.stop();
     }
   }
@@ -131,9 +212,11 @@ export class LiveAgent {
     this.reconnecting = true;
     this.pushSystem('Reconnecting…');
     try {
-      const old = this.session;
-      await this.connect();
+      const old = this.transport;
+      this.transport = null;
+      this.session = null;
       old?.close();
+      await this.connect();
     } catch (err) {
       this.on.info?.({ error: `Reconnect failed: ${(err as Error).message}` });
       await this.stop();
@@ -167,15 +250,15 @@ export class LiveAgent {
 
   // ------------------------------------------------------------------ audio in
   private onMicChunk(b64: string, rms: number) {
-    if (!this.session) return;
+    if (!this.transport) return;
     this.latency.markUserVoice(rms);
     if (rms > 0.02) this.lastActivity = Date.now();
-    this.session.sendRealtimeInput({ audio: { data: b64, mimeType: 'audio/pcm;rate=16000' } });
+    this.transport.audio(b64);
   }
 
   /** Push-to-talk press: barge in locally right away, then stream. */
   pttDown() {
-    if (!this.session) return;
+    if (!this.transport) return;
     if (this.player?.speaking) {
       this.player.flush();
       this.latency.markInterrupted();
@@ -185,15 +268,15 @@ export class LiveAgent {
     this.setState('listening');
   }
   pttUp() {
-    if (!this.session || !this.pushToTalk) return;
+    if (!this.transport || !this.pushToTalk) return;
     this.mic.enabled = false;
     this.latency.markUserEnd();
-    this.session.sendRealtimeInput({ audioStreamEnd: true });
+    this.transport.audioEnd();
     this.setState('thinking');
   }
   setPushToTalk(on: boolean) {
     this.pushToTalk = on;
-    this.mic.enabled = !on && !!this.session;
+    this.mic.enabled = !on && !!this.transport;
   }
   get micLevel() { return this.mic.level; }
 
@@ -248,6 +331,7 @@ export class LiveAgent {
     }
   }
 
+  /** Direct mode only: the browser runs the model's function calls against the API tool gateway. */
   private async handleToolCalls(calls: Array<{ id?: string; name?: string; args?: Record<string, unknown> }>) {
     this.finishUserBubble();
     this.setState('thinking');
@@ -255,13 +339,8 @@ export class LiveAgent {
       calls.map(async (fc) => {
         this.on.toolActivity?.(fc.name ?? null);
         const out = await runToolCall(this.sessionId!, fc.name!, fc.args ?? {});
-        this.latency.addToolTime(out.roundTripMs);
+        this.applyToolResult(fc.name!, out.ok, out.result, out.roundTripMs);
         const r = out.result as any;
-        if (fc.name === 'search_knowledge' && Array.isArray(r?.results)) this.turnSources.push(...r.results.slice(0, 3));
-        if (fc.name === 'lookup_alarm' && r?.found) this.turnSources.unshift({ citation: r.citation, sourceType: 'manual', snippet: r.message, score: 1 });
-        if (r?.pending_action_id) this.on.pending?.({ id: r.pending_action_id, summary: r.summary_spoken, tool: fc.name! });
-        if ((fc.name === 'confirm_action' || fc.name === 'cancel_action') && out.ok) this.on.pending?.(null);
-        if (this.curAgent && this.turnSources.length) this.curAgent.sources = [...this.turnSources];
         return { id: fc.id, name: fc.name, response: r && typeof r === 'object' && !Array.isArray(r) ? r : { output: r } };
       }),
     );
@@ -277,6 +356,17 @@ export class LiveAgent {
     });
   }
 
+  /** UI side effects of a tool result (both modes): source chips, confirm card, latency. */
+  private applyToolResult(name: string, ok: boolean, result: unknown, ms: number) {
+    this.latency.addToolTime(ms);
+    const r = result as any;
+    if (name === 'search_knowledge' && Array.isArray(r?.results)) this.turnSources.push(...r.results.slice(0, 3));
+    if (name === 'lookup_alarm' && r?.found) this.turnSources.unshift({ citation: r.citation, sourceType: 'manual', snippet: r.message, score: 1 });
+    if (r?.pending_action_id) this.on.pending?.({ id: r.pending_action_id, summary: r.summary_spoken, tool: name });
+    if ((name === 'confirm_action' || name === 'cancel_action') && ok) this.on.pending?.(null);
+    if (this.curAgent && this.turnSources.length) this.curAgent.sources = [...this.turnSources];
+  }
+
   /** Confirm/Cancel buttons on the card: act via the API, then tell the model so it stays in sync. */
   async pressPending(card: PendingCard, decision: 'confirm' | 'cancel') {
     if (!this.sessionId) return;
@@ -287,7 +377,7 @@ export class LiveAgent {
       ? r?.ok ? `(User pressed the Confirm button. The action was committed: ${JSON.stringify(r.record)}. Tell them the new id in their language.)`
         : `(User pressed Confirm but it failed: ${r?.reason}. Tell them.)`
       : '(User pressed the Cancel button. The action was cancelled. Acknowledge briefly.)';
-    this.session?.sendRealtimeInput({ text: msg });
+    this.transport?.text(msg);
   }
 
   // ------------------------------------------------------------------ captions

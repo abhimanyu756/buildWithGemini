@@ -19,7 +19,8 @@
     "make-manuals": "tsx scripts/make-manuals/index.ts",
     "smoke:live": "tsx scripts/smoke-live.ts",
     "harness": "tsx scripts/text-harness.ts",
-    "eval:retrieval": "tsx scripts/eval-retrieval.ts"
+    "eval:retrieval": "tsx scripts/eval-retrieval.ts",
+    "probe:vertex": "tsx scripts/probe-vertex.ts"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",

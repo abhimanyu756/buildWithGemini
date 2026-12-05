@@ -17,7 +17,7 @@ export function createApp() {
 
   app.get('/healthz', async (_req, res) => {
     await pool.query('SELECT 1');
-    res.json({ ok: true, model: env.GEMINI_LIVE_MODEL, gemini: Boolean(env.GEMINI_API_KEY) });
+    res.json({ ok: true, model: env.GEMINI_LIVE_MODEL, backend: env.GOOGLE_GENAI_USE_VERTEXAI ? 'vertex' : env.GEMINI_API_KEY ? 'gemini-api' : 'none' });
   });
   app.use('/api', sessionRouter, toolsRouter, adminRouter);
 
@@ -25,7 +25,7 @@ export function createApp() {
   const web = fileURLToPath(new URL('../../web/dist/', import.meta.url));
   if (existsSync(web)) {
     app.use(express.static(web));
-    app.get(/^\/(?!api|socket\.io|healthz).*/, (_req, res) => res.sendFile(web + 'index.html'));
+    app.get(/^\/(?!api|socket\.io|healthz|live).*/, (_req, res) => res.sendFile(web + 'index.html'));
   }
   return app;
 }
