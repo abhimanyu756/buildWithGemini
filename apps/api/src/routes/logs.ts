@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { pool } from '../db/client.js';
+import { sourcesOf } from '../tools/run.js';
 
 export const logsRouter = Router();
 
@@ -15,6 +16,18 @@ logsRouter.get('/logs/events', async (req, res) => {
     [q.category || null, q.level || null, q.q || null, q.limit],
   )).rows;
   res.json(rows);
+});
+
+// Control room backfill: the latest transcript lines and tool calls, oldest first.
+logsRouter.get('/logs/recent', async (_req, res) => {
+  const [t, a] = await Promise.all([
+    pool.query(`SELECT who, text, lang, at, session_id FROM ops.transcripts ORDER BY at DESC LIMIT 80`),
+    pool.query(`SELECT tool, args, result, ok, latency_ms, at FROM ops.audit_log ORDER BY at DESC LIMIT 60`),
+  ]);
+  res.json({
+    lines: t.rows.reverse().map((r) => ({ who: r.who, text: r.text, lang: r.lang ?? undefined, at: r.at, sessionId: r.session_id })),
+    calls: a.rows.reverse().map((r) => ({ name: r.tool, args: r.args, result: r.result, ok: r.ok, latencyMs: r.latency_ms, at: r.at, sources: r.ok ? sourcesOf(r.tool, r.result) : undefined })),
+  });
 });
 
 logsRouter.get('/logs/sessions', async (_req, res) => {

@@ -7,7 +7,7 @@ import { allowedFor, ToolError, type ToolCtx } from './registry.js';
 
 export interface RunOutcome { ok: boolean; result: unknown; latencyMs: number }
 
-function sourcesOf(name: string, result: any): SourceRef[] | undefined {
+export function sourcesOf(name: string, result: any): SourceRef[] | undefined {
   if (name === 'search_knowledge') return result?.results;
   if (name === 'lookup_alarm' && result?.found)
     return [{ citation: result.citation, sourceType: 'manual', snippet: `${result.code}: ${result.message}. ${result.remedy}`, score: 1 },

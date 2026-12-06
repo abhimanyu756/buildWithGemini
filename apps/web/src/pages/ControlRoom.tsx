@@ -25,6 +25,12 @@ export default function ControlRoom() {
 
   useEffect(() => {
     refresh();
+    // Backfill today's history so the panels are not empty when the page opens mid-shift.
+    api<{ lines: Line[]; calls: Call[] }>('/api/logs/recent').then((r) => {
+      setLines((l) => [...r.lines, ...l]);
+      setCalls((c) => [...r.calls, ...c]);
+      setLangs((x) => [...new Set([...x, ...r.lines.filter((l) => l.who === 'worker' && l.lang).map((l) => l.lang!)])]);
+    }).catch(() => {});
     const join = () => socket.emit('join', 'control-room');
     join();
     socket.on('connect', join);
