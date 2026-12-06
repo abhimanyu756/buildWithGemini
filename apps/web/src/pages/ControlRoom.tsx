@@ -95,7 +95,7 @@ export default function ControlRoom() {
                 {c.sources?.length ? (
                   <div className="srcs">
                     {c.sources.slice(0, 5).map((s, j) => (
-                      <div key={j} className="src"><SourceChip s={s} /> <span className="muted">score {s.score}</span><div className="snip">{s.snippet.slice(0, 220)}</div></div>
+                      <div key={j} className="src"><SourceChip s={s} /> <span className="muted">score {s.score}</span><div className="snip">{(s.snippet ?? '').slice(0, 220)}</div></div>
                     ))}
                   </div>
                 ) : null}

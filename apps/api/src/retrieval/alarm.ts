@@ -13,7 +13,8 @@ export async function lookupAlarm(machineId: string, code: string) {
   const a = (await pool.query('SELECT * FROM kb.alarm_codes WHERE machine_model = $1 AND code = $2', [m.model, norm])).rows[0];
   const recent = (
     await pool.query(
-      `SELECT id, opened_at::date AS date, notes FROM cmms.work_orders
+      `SELECT id, opened_at::date AS date,
+              COALESCE(NULLIF(concat_ws(' · ', symptom, notes, 'Fix: ' || resolution), ''), '') AS notes FROM cmms.work_orders
        WHERE machine_id = $1 AND alarm_code = $2 ORDER BY opened_at DESC LIMIT 3`,
       [machineId, norm],
     )

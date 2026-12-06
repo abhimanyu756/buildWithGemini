@@ -9,9 +9,10 @@ export interface RunOutcome { ok: boolean; result: unknown; latencyMs: number }
 
 export function sourcesOf(name: string, result: any): SourceRef[] | undefined {
   if (name === 'search_knowledge') return result?.results;
+  // Every SourceRef must carry string citation/snippet: the UI renders them directly.
   if (name === 'lookup_alarm' && result?.found)
     return [{ citation: result.citation, sourceType: 'manual', snippet: `${result.code}: ${result.message}. ${result.remedy}`, score: 1 },
-      ...(result.recent_tickets_on_this_machine ?? []).map((t: any) => ({ citation: `Ticket ${t.ticket}`, sourceType: 'ticket', date: t.date, snippet: t.notes, score: 0.5 }))];
+      ...(result.recent_tickets_on_this_machine ?? []).map((t: any) => ({ citation: `Ticket ${t.ticket}`, sourceType: 'ticket', date: t.date, snippet: t.notes ?? '', score: 0.5 }))];
   if (name === 'get_loto_procedure') return [{ citation: result.citation, sourceType: 'sop', snippet: `${result.steps?.length} isolation steps`, score: 1 }];
   return undefined;
 }
