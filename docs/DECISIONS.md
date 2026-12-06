@@ -30,3 +30,10 @@
 - Cloud Run's front end reserves `/healthz`; `/api/health` is the alias used in production.
 - Verified remotely: text turn over wss /live → lookup_alarm 9 ms → Hinglish answer citing §7.3 + #4521, first audio 1.9 s.
 - Budget: INR 9000 (~USD 100), alerts 25/50/75/90 %. Billing account currency is INR, so a USD amount is rejected.
+
+## 2026-12-06: Dashboards, camera, live knowledge growth
+- Knowledge grows from operations: every WO-* work order is indexed as a `ticket` document on create/update/close (closed ones carry root cause + resolution); a voice session is indexed as a `chat` on end (worker lines only, never the agent's own words, to avoid the model citing itself), marked unverified (score ×0.8). Generated docs have `uri 'live:…'` so seeding resets them. Startup backfills any WO without a document.
+- Photos: `request_photo` tool opens the camera; image goes to Gemini Live via `sendRealtimeInput({video})` plus a text note (an image alone does not start a turn); stored as JPEG bytea (≤1024 px), attached to the next WO of the session. Prompt forbids describing what is not visible (first test hallucinated from the caption).
+- Inventory: `prepare_stock_update` (receive/issue/adjust; technicians may only issue) and an `inv.stock_movements` ledger for every change, including reservations.
+- Dashboard actions are a mock back office (CMMS, stores/ERP, QMS, EHS, vendor portal) in `systems/actions.ts`: transactional, timeline + event log + live socket update. Notifications go to an outbox table (nothing is sent).
+- Citations: search results carry docId/chunkId; spoken citations ("ticket 4521", "section 7.3", WO-…) are linkified and resolved via `/api/kb/resolve`; the document opens in a modal so a live voice session is not interrupted.
