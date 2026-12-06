@@ -10,7 +10,7 @@ import { Player } from './player';
 
 export type AgentState = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error';
 export interface PendingCard { id: string; summary: string; tool: string }
-export interface Bubble { id: number; who: 'worker' | 'agent' | 'system'; text: string; sources?: SourceRef[]; final?: boolean }
+export interface Bubble { id: number; who: 'worker' | 'agent' | 'system'; text: string; sources?: SourceRef[]; final?: boolean; photo?: string; photoId?: string }
 
 export interface AgentEvents {
   state: (s: AgentState) => void;
@@ -19,6 +19,8 @@ export interface AgentEvents {
   latency: (l: { last: number | null; p50: number | null; p95: number | null }) => void;
   info: (m: { remainingMinutes?: number; error?: string; sessionId?: string }) => void;
   toolActivity: (name: string | null) => void;
+  /** The agent asked to see something (request_photo tool). */
+  photoRequest: (what: string) => void;
 }
 
 interface SessionResp { mode: 'direct' | 'proxy'; token: string; sessionId: string; model: string; remainingMinutes: number; idleTimeoutS: number; config?: LiveConnectConfig }
@@ -28,6 +30,7 @@ interface Transport {
   audio(b64: string): void;
   audioEnd(): void;
   text(t: string): void;
+  image(b64: string, mime: string): void;
   close(): void;
 }
 
@@ -133,6 +136,7 @@ export class LiveAgent {
       audio: (data) => session.sendRealtimeInput({ audio: { data, mimeType: 'audio/pcm;rate=16000' } }),
       audioEnd: () => session.sendRealtimeInput({ audioStreamEnd: true }),
       text: (text) => session.sendRealtimeInput({ text }),
+      image: (data, mimeType) => session.sendRealtimeInput({ video: { data, mimeType } }),
       close: () => session.close(),
     };
   }
@@ -177,6 +181,7 @@ export class LiveAgent {
         audio: (data) => sendJson({ type: 'audio', data }),
         audioEnd: () => sendJson({ type: 'audioEnd' }),
         text: (text) => sendJson({ type: 'text', text }),
+        image: (data, mime) => sendJson({ type: 'image', data, mime }),
         close: () => ws.close(1000),
       };
       this.transport = t;
@@ -362,6 +367,7 @@ export class LiveAgent {
     const r = result as any;
     if (name === 'search_knowledge' && Array.isArray(r?.results)) this.turnSources.push(...r.results.slice(0, 3));
     if (name === 'lookup_alarm' && r?.found) this.turnSources.unshift({ citation: r.citation, sourceType: 'manual', snippet: r.message, score: 1 });
+    if (name === 'request_photo' && ok) this.on.photoRequest?.(String(r?.what ?? ''));
     if (r?.pending_action_id) this.on.pending?.({ id: r.pending_action_id, summary: r.summary_spoken, tool: name });
     if ((name === 'confirm_action' || name === 'cancel_action') && ok) this.on.pending?.(null);
     if (this.curAgent && this.turnSources.length) this.curAgent.sources = [...this.turnSources];
@@ -378,6 +384,21 @@ export class LiveAgent {
         : `(User pressed Confirm but it failed: ${r?.reason}. Tell them.)`
       : '(User pressed the Cancel button. The action was cancelled. Acknowledge briefly.)';
     this.transport?.text(msg);
+  }
+
+  /** Photo from the camera: stored on the server (linked to this session), then shown to the model. */
+  async sendPhoto(shot: { base64: string; mime: string; dataUrl: string }, caption: string) {
+    if (!this.sessionId || !this.transport) throw new Error('Start a voice session first');
+    const { id } = await api<{ id: string }>('/api/photos', { sessionId: this.sessionId, data: shot.base64, mime: shot.mime, caption: caption || undefined });
+    this.finishAgentBubble();
+    this.push({ who: 'worker', text: caption || `Photo ${id}`, photo: shot.dataUrl, photoId: id, final: true });
+    socket.emit('transcript', { sessionId: this.sessionId, who: 'worker', text: `[photo ${id}]${caption ? ' ' + caption : ''}` });
+    this.lastActivity = Date.now();
+    this.transport.image(shot.base64, shot.mime);
+    this.transport.text(`(User took photo ${id}${caption ? ` with the note "${caption}"` : ''}. Look at the image, say briefly what you see that matters, and continue in their language.)`);
+    this.latency.markUserEnd();
+    this.setState('thinking');
+    return id;
   }
 
   // ------------------------------------------------------------------ captions

@@ -1,7 +1,8 @@
 // prepare_* tools validate and describe an action; committers (run only by confirm_action) write it.
 import { z } from 'zod';
 import { pool } from '../db/client.js';
-import { indexKnowledgeEntry } from '../systems/knowledge.js';
+import { notify } from '../systems/eventlog.js';
+import { indexKnowledgeEntry, indexWorkOrder } from '../systems/knowledge.js';
 import { cancelPending, confirmPending, createPending, registerCommitter } from './pending.js';
 import { defineTool, ToolError, type ToolCtx } from './registry.js';
 
@@ -57,11 +58,16 @@ export const prepareWorkOrder = defineTool({
 registerCommitter('prepare_work_order', async (c, a: z.infer<typeof woArgs>, ctx) => {
   const id = `WO-${(await c.query(`SELECT nextval('cmms.wo_seq') AS n`)).rows[0].n}`;
   const r = await c.query(
-    `INSERT INTO cmms.work_orders (id, machine_id, type, priority, status, symptom, notes, alarm_code, assigned_to, created_by)
-     VALUES ($1,$2,$3,$4,'open',$5,$6,$7,$8,$8) RETURNING id, machine_id, type, priority, status, symptom, opened_at`,
-    [id, a.machine_id, a.type, a.priority, a.symptom, a.notes ?? null, a.alarm_code ?? null, ctx.userId],
+    `INSERT INTO cmms.work_orders (id, machine_id, type, priority, status, symptom, notes, alarm_code, assigned_to, created_by, session_id)
+     VALUES ($1,$2,$3,$4,'open',$5,$6,$7,$8,$8,$9) RETURNING id, machine_id, type, priority, status, symptom, opened_at`,
+    [id, a.machine_id, a.type, a.priority, a.symptom, a.notes ?? null, a.alarm_code ?? null, ctx.userId, ctx.sessionId],
   );
-  return { kind: 'work_order', ...r.rows[0] };
+  await c.query(`INSERT INTO cmms.work_order_events (work_order_id, type, text, by) VALUES ($1,'created','raised by voice',$2)`, [id, ctx.userId]);
+  // Photos taken earlier in this voice session are attached to the new work order.
+  const ph = await c.query(`UPDATE ops.photos SET work_order_id = $1 WHERE session_id = $2 AND work_order_id IS NULL RETURNING id`, [id, ctx.sessionId]);
+  if (ph.rowCount) await c.query(`INSERT INTO cmms.work_order_events (work_order_id, type, text, by) VALUES ($1,'photo',$2,$3)`, [id, `attached ${ph.rows.map((p) => p.id).join(', ')}`, ctx.userId]);
+  await indexWorkOrder(c, id); // new tickets are searchable straight away
+  return { kind: 'work_order', ...r.rows[0], photos: ph.rows.map((p) => p.id) };
 });
 
 // ---------------------------------------------------------------- spare reservation
@@ -80,12 +86,14 @@ export const preparePartReservation = defineTool({
       `Reserve ${a.qty} × ${s.part_no} (${s.description})${a.work_order_id ? ` against ${a.work_order_id}` : ''}. ${s.available - a.qty} will remain available.`);
   },
 });
-registerCommitter('prepare_part_reservation', async (c, a: z.infer<typeof resArgs>) => {
+registerCommitter('prepare_part_reservation', async (c, a: z.infer<typeof resArgs>, ctx) => {
   const s = (await c.query(`SELECT on_hand, reserved FROM inv.stock WHERE part_no = $1 FOR UPDATE`, [a.part_no])).rows[0];
   if (!s || s.on_hand - s.reserved < a.qty) throw new ToolError(`Stock changed: not enough ${a.part_no} available any more.`);
   await c.query('UPDATE inv.stock SET reserved = reserved + $2 WHERE part_no = $1', [a.part_no, a.qty]);
   const id = `RES-${pad((await c.query(`SELECT nextval('inv.res_seq') AS n`)).rows[0].n)}`;
   await c.query('INSERT INTO inv.reservations (id, part_no, qty, work_order_id) VALUES ($1,$2,$3,$4)', [id, a.part_no, a.qty, a.work_order_id ?? null]);
+  await c.query(`INSERT INTO inv.stock_movements (part_no, type, qty, on_hand_after, reserved_after, ref, by) VALUES ($1,'reserve',$2,$3,$4,$5,$6)`,
+    [a.part_no, a.qty, s.on_hand, s.reserved + a.qty, id, ctx.userId]);
   return { kind: 'reservation', id, part_no: a.part_no, qty: a.qty, work_order_id: a.work_order_id ?? null, available_after: s.on_hand - s.reserved - a.qty };
 });
 
@@ -101,9 +109,9 @@ export const preparePurchaseRequest = defineTool({
     return createPending(ctx, 'prepare_purchase_request', { ...a, part_no: s.part_no }, `Raise a purchase request for ${a.qty} × ${s.part_no} (${s.description}). Reason: ${a.reason}.`);
   },
 });
-registerCommitter('prepare_purchase_request', async (c, a: z.infer<typeof prArgs>) => {
+registerCommitter('prepare_purchase_request', async (c, a: z.infer<typeof prArgs>, ctx) => {
   const id = `PR-${pad((await c.query(`SELECT nextval('inv.pr_seq') AS n`)).rows[0].n)}`;
-  await c.query('INSERT INTO inv.purchase_requests (id, part_no, qty, reason) VALUES ($1,$2,$3,$4)', [id, a.part_no, a.qty, a.reason]);
+  await c.query('INSERT INTO inv.purchase_requests (id, part_no, qty, reason, by) VALUES ($1,$2,$3,$4,$5)', [id, a.part_no, a.qty, a.reason, ctx.userId]);
   return { kind: 'purchase_request', id, part_no: a.part_no, qty: a.qty };
 });
 
@@ -245,8 +253,9 @@ registerCommitter('prepare_escalation', async (c, a: z.infer<typeof escArgs>, ct
     to = `${u.name} (${u.phone})`;
     await c.query(`UPDATE cmms.work_orders SET assigned_to = $2 WHERE id = $1`, [woId, a.to_user_id]);
   }
-  // Mock notification: shown as a toast in the control room.
-  ctx.emit('notification', { sessionId: ctx.sessionId, channel: 'sms', to, text: `[Saathi] ${woId}: ${a.summary}`.slice(0, 300) });
+  // Mock notification: stored in the outbox and shown as a toast in the control room.
+  await notify({ channel: a.vendor ? 'email' : 'sms', to, text: `[Saathi] ${woId}: ${a.summary}`.slice(0, 300), ref: woId, sessionId: ctx.sessionId }, c);
+  await indexWorkOrder(c, woId);
   return { kind: 'escalation', work_order_id: woId, notified: to };
 });
 

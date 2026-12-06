@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Load Cloud SQL through a temporary Cloud SQL Auth Proxy (Docker): migrate, seed, copy the local embedding
 # cache, then ingest. Ingest finds every embedding in the cache, so it makes no Vertex calls.
+#   MIGRATE_ONLY=1 ./infra/load-data.sh   apply new migrations, keep the cloud data
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PROJECT=${GCP_PROJECT_ID:-buildwithgemini-516813}
@@ -21,6 +22,7 @@ unset PASS
 for i in $(seq 1 30); do psql "$DATABASE_URL" -qtAc 'select 1' >/dev/null 2>&1 && break; sleep 1; done
 
 npm run -s db:migrate
+if [ "${MIGRATE_ONLY:-0}" = 1 ]; then echo "migrations applied (MIGRATE_ONLY: data left as is)"; exit 0; fi
 npm run -s seed
 # Embedding cache: local -> Cloud SQL (local is a superset, so replace)
 psql "$DATABASE_URL" -qc 'TRUNCATE kb.embedding_cache'

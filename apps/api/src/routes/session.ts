@@ -8,6 +8,8 @@ import { issueTicket } from '../live/proxy.js';
 import { log } from '../lib/log.js';
 import { emitFor, emitGlobal } from '../realtime/events.js';
 import { buildLiveConfig } from '../session/liveConfig.js';
+import { logEvent } from '../systems/eventlog.js';
+import { indexSession } from '../systems/knowledge.js';
 import { addMinutes, remainingMinutes } from '../usage/liveUsage.js';
 
 export const sessionRouter = Router();
@@ -42,6 +44,9 @@ sessionRouter.post('/session', async (req, res) => {
   if (!sessionId) {
     sessionId = (await pool.query('INSERT INTO ops.sessions (user_id, machine_id) VALUES ($1,$2) RETURNING id', [u.id, a.machineId ?? null])).rows[0].id as string;
     emitGlobal()('session_started', { sessionId, userId: u.id, userName: u.name, machineId: a.machineId, at: new Date().toISOString() });
+    void logEvent({ category: 'session', message: `Voice session started: ${u.name} (${u.role})${a.machineId ? ` at ${a.machineId}` : ''}, language ${a.lang}${a.noisy ? ', noisy-floor mode' : ''}`, sessionId, userId: u.id });
+  } else {
+    void logEvent({ category: 'session', message: `Voice session reconnected (resume ${resumeHandle ? 'with' : 'without'} handle)`, sessionId, userId: u.id });
   }
 
   const config = await buildLiveConfig({ userId: u.id, role: u.role as Role, machineId: a.machineId, lang: a.lang, resumeHandle, noisy: a.noisy });
@@ -83,8 +88,15 @@ sessionRouter.post('/usage/heartbeat', async (req, res) => {
   if (!p.success) return res.status(400).json({ error: p.error.message });
   const today = await addMinutes(p.data.sessionId, p.data.seconds / 60);
   if (p.data.ended) {
-    await pool.query('UPDATE ops.sessions SET ended_at = now() WHERE id = $1', [p.data.sessionId]);
+    const r = await pool.query('UPDATE ops.sessions SET ended_at = now() WHERE id = $1 AND ended_at IS NULL RETURNING user_id, round(minutes, 2) AS minutes', [p.data.sessionId]);
     emitFor(p.data.sessionId)('session_ended', { sessionId: p.data.sessionId, at: new Date().toISOString() });
+    if (r.rowCount) {
+      void logEvent({ category: 'session', message: `Voice session ended (${r.rows[0].minutes} min)`, sessionId: p.data.sessionId, userId: r.rows[0].user_id });
+      // What the worker said becomes searchable knowledge (as an unverified chat).
+      indexSession(p.data.sessionId)
+        .then((n) => { if (n) void logEvent({ category: 'knowledge', message: `Session transcript indexed into knowledge base (${n} chunk${n > 1 ? 's' : ''})`, sessionId: p.data.sessionId, ref: `CHAT-${p.data.sessionId.slice(0, 8).toUpperCase()}` }); })
+        .catch((e) => log.warn({ err: e.message }, 'session index failed'));
+    }
   }
   emitGlobal()('usage', { minutesToday: today, cap: env.DAILY_LIVE_MINUTES_CAP });
   res.json({ minutesToday: today, cap: env.DAILY_LIVE_MINUTES_CAP, stop: today >= env.DAILY_LIVE_MINUTES_CAP });

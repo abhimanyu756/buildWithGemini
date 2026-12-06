@@ -1,7 +1,8 @@
 import type { MachineInfo, UserInfo } from '@saathi/shared';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { LatencyBar, SourceChip, StateRing } from '../components/ui';
+import { Camera, type Shot } from '../components/Camera';
+import { LatencyBar, LinkifiedText, SourceChip, StateRing } from '../components/ui';
 import { LiveAgent, type AgentState, type Bubble, type PendingCard } from '../live/session';
 
 const LANGS = [['auto', 'Auto'], ['hi', 'हिंदी / Hinglish'], ['ta', 'தமிழ்'], ['kn', 'ಕನ್ನಡ'], ['mr', 'मराठी'], ['en', 'English']] as const;
@@ -24,6 +25,7 @@ export default function Technician() {
   const [tool, setTool] = useState<string | null>(null);
   const [level, setLevel] = useState(0);
   const [holding, setHolding] = useState(false);
+  const [camera, setCamera] = useState<{ prompt: string | null } | null>(null);
   const agent = useRef<LiveAgent | null>(null);
   const feed = useRef<HTMLDivElement>(null);
 
@@ -56,6 +58,7 @@ export default function Technician() {
       pending: setPending,
       latency: setLat,
       toolActivity: setTool,
+      photoRequest: (what) => setCamera({ prompt: what || null }),
       info: (i) => {
         if (i.remainingMinutes !== undefined) setRemaining(i.remainingMinutes);
         if (i.error) setError(i.error);
@@ -74,6 +77,11 @@ export default function Technician() {
   async function stop() {
     await agent.current?.stop();
     agent.current = null;
+  }
+
+  async function sendShot(shot: Shot, caption: string) {
+    setCamera(null);
+    try { await agent.current?.sendPhoto(shot, caption); } catch (e: any) { setError(`Photo not sent: ${e.message}`); }
   }
 
   const machine = machines.find((m) => m.id === machineId);
@@ -116,8 +124,11 @@ export default function Technician() {
         )}
         {bubbles.map((b) => (
           <div key={b.id} className={`bubble ${b.who} ${b.final ? '' : 'live'}`}>
-            <div>{b.text || '…'}</div>
-            {b.sources?.length ? <div className="chips">{dedupe(b.sources).map((s) => <SourceChip key={s.citation} s={s} />)}</div> : null}
+            {b.photo && <img className="bubble-photo" src={b.photo} alt={b.photoId} />}
+            <div>{b.who === 'agent' ? <LinkifiedText text={b.text || '…'} model={machine?.model} /> : b.text || '…'}</div>
+            {b.sources?.length ? (
+              <div className="chips"><span className="chips-lbl">Sources</span>{dedupe(b.sources).map((s) => <SourceChip key={s.citation} s={s} />)}</div>
+            ) : null}
           </div>
         ))}
       </div>
@@ -133,6 +144,8 @@ export default function Technician() {
         </div>
       )}
 
+      {camera && <Camera prompt={camera.prompt} onShot={sendShot} onClose={() => setCamera(null)} />}
+
       <div className="mic-zone">
         <StateRing state={state} level={level} />
         {!running ? (
@@ -147,7 +160,12 @@ export default function Technician() {
         ) : (
           <button className="mic live-on" disabled>LIVE</button>
         )}
-        {running && <button className="btn stop" onClick={stop}>End session</button>}
+        {running && (
+          <div className="mic-actions">
+            <button className="btn" onClick={() => setCamera({ prompt: null })}>📷 Photo</button>
+            <button className="btn stop" onClick={stop}>End session</button>
+          </div>
+        )}
       </div>
     </div>
   );

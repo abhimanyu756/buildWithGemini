@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { pool } from '../src/db/client.js';
 import { runTool } from '../src/tools/run.js';
-import { newCtx } from './helpers.js';
+import { deleteWorkOrders, newCtx } from './helpers.js';
 
 const woArgs = { machine_id: 'M4', type: 'breakdown', priority: 'high', symptom: 'TEST E-217' };
 const countWOs = async () => (await pool.query(`SELECT count(*)::int n FROM cmms.work_orders WHERE symptom = 'TEST E-217'`)).rows[0].n;
 
 afterAll(async () => {
-  await pool.query(`DELETE FROM cmms.work_orders WHERE symptom = 'TEST E-217'`);
+  await deleteWorkOrders(`symptom = 'TEST E-217'`);
   await pool.end();
 });
 

@@ -12,6 +12,8 @@ import { pool } from '../db/client.js';
 import { genaiLive } from '../lib/gemini.js';
 import { log } from '../lib/log.js';
 import { emitFor } from '../realtime/events.js';
+import { logEvent } from '../systems/eventlog.js';
+import { indexSession } from '../systems/knowledge.js';
 import { runTool } from '../tools/run.js';
 
 interface Ticket { sessionId: string; userId: string; role: Role; config: LiveConnectConfig; expires: number }
@@ -26,10 +28,10 @@ export function issueTicket(t: Omit<Ticket, 'expires'>): string {
 }
 
 // Browser -> proxy messages.
-type ClientMsg = { type: 'audio'; data: string } | { type: 'audioEnd' } | { type: 'text'; text: string };
+type ClientMsg = { type: 'audio'; data: string } | { type: 'audioEnd' } | { type: 'text'; text: string } | { type: 'image'; data: string; mime?: string };
 
 export function attachLiveProxy(http: HttpServer) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4 << 20 }); // photos are sent as one message
   http.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname !== '/live') return; // socket.io handles its own path
@@ -62,7 +64,10 @@ async function bridge(ws: WebSocket, t: Ticket) {
       config: { ...t.config, sessionResumption: resumeHandle ? { handle: resumeHandle } : {} },
       callbacks: {
         onmessage: (m) => { if (my === gen) onUpstream(m); },
-        onerror: (e) => log.warn({ err: (e as ErrorEvent).message, sessionId: t.sessionId }, 'live upstream error'),
+        onerror: (e) => {
+          log.warn({ err: (e as ErrorEvent).message, sessionId: t.sessionId }, 'live upstream error');
+          void logEvent({ level: 'error', category: 'voice', message: `Gemini Live error: ${(e as ErrorEvent).message ?? 'unknown'}`, sessionId: t.sessionId, userId: t.userId });
+        },
         onclose: (e) => {
           if (closed || my !== gen) return;
           // Unexpected upstream close: resume if we can, else tell the browser.
@@ -80,6 +85,7 @@ async function bridge(ws: WebSocket, t: Ticket) {
     if (swapping || closed) return;
     swapping = true;
     send({ type: 'reconnecting', reason: why });
+    void logEvent({ level: 'warn', category: 'voice', message: `Live connection rotating (${why}); resuming ${handle ? 'with' : 'without'} session handle`, sessionId: t.sessionId, userId: t.userId });
     try {
       const old = upstream;
       upstream = await connect(handle);
@@ -127,17 +133,21 @@ async function bridge(ws: WebSocket, t: Ticket) {
     if (m.type === 'audio' && typeof m.data === 'string') upstream.sendRealtimeInput({ audio: { data: m.data, mimeType: 'audio/pcm;rate=16000' } });
     else if (m.type === 'audioEnd') upstream.sendRealtimeInput({ audioStreamEnd: true });
     else if (m.type === 'text' && typeof m.text === 'string') upstream.sendRealtimeInput({ text: m.text.slice(0, 2000) });
+    else if (m.type === 'image' && typeof m.data === 'string') upstream.sendRealtimeInput({ video: { data: m.data, mimeType: m.mime ?? 'image/jpeg' } });
   });
   ws.on('close', () => {
     closed = true;
     upstream?.close();
     upstream = null;
+    // Tab closed without a clean "end session": still index what was said (idempotent).
+    setTimeout(() => void indexSession(t.sessionId).catch(() => {}), 5000);
   });
 
   try {
     upstream = await connect(handle);
   } catch (e) {
     log.error({ err: (e as Error).message }, 'live upstream connect failed');
+    void logEvent({ level: 'error', category: 'voice', message: `Could not connect to Gemini Live: ${(e as Error).message}`, sessionId: t.sessionId, userId: t.userId });
     send({ type: 'error', message: `Could not connect to Gemini Live: ${(e as Error).message}` });
     ws.close(1011, 'connect failed');
   }

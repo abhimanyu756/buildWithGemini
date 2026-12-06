@@ -27,7 +27,7 @@ describe('retrieval helpers', () => {
 });
 
 describe('tool catalogue', () => {
-  it('has the 27 tools from the spec', () => expect(tools.length).toBe(27));
+  it('has the 27 tools from the spec plus 3 operations tools', () => expect(tools.length).toBe(30));
   it('every declaration has an object schema and a description', () => {
     for (const t of tools) {
       const d = toDeclaration(t) as any;

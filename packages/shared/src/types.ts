@@ -26,6 +26,9 @@ export interface SourceRef {
   snippet: string;
   score: number;
   unverified?: boolean;
+  /** For opening the source: kb.documents id and kb.chunks id. */
+  docId?: string;
+  chunkId?: number;
 }
 
 export interface ToolCallResult {

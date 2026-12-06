@@ -27,11 +27,13 @@ try {
   await q(`TRUNCATE ops.audit_log, ops.turn_metrics, ops.pending_actions, ops.sessions, ops.live_usage, ops.changeovers,
     ops.production_logs, ops.setup_sheets, ops.shifts, cmms.work_order_events, cmms.pm_records, cmms.pm_steps, cmms.pm_plans,
     cmms.work_orders, inv.reservations, inv.purchase_requests, inv.stock, inv.parts, qms.specs, qms.ncrs, qms.complaints,
-    ehs.loto_procedures, ehs.permits, ehs.incidents, kb.knowledge_entries, ops.users, ops.machines CASCADE`);
+    ehs.loto_procedures, ehs.permits, ehs.incidents, kb.knowledge_entries, ops.users, ops.machines,
+    ops.transcripts, ops.event_log, ops.photos, ops.notifications, inv.stock_movements CASCADE`);
   // kb.alarm_codes and manual/ticket chunks belong to ingestion; only captured fixes are reset here.
-  await q(`DELETE FROM kb.documents WHERE type = 'fix'`);
+  // Captured fixes and knowledge learned from live operations (work orders, voice sessions) are reset too.
+  await q(`DELETE FROM kb.documents WHERE type = 'fix' OR uri LIKE 'live:%'`);
   // Reset human-readable id sequences.
-  for (const [seq, v] of [['cmms.wo_seq', 1043], ['inv.res_seq', 12], ['inv.pr_seq', 5], ['qms.ncr_seq', 7], ['ehs.permit_seq', 4], ['ehs.incident_seq', 3], ['kb.entry_seq', 31]] as const)
+  for (const [seq, v] of [['cmms.wo_seq', 1043], ['inv.res_seq', 12], ['inv.pr_seq', 5], ['qms.ncr_seq', 7], ['ehs.permit_seq', 4], ['ehs.incident_seq', 3], ['kb.entry_seq', 31], ['ops.photo_seq', 1]] as const)
     await q(`SELECT setval('${seq}', ${v}, false)`);
 
   for (const m of machines)

@@ -4,6 +4,7 @@
 import type pg from 'pg';
 import { env } from '../config.js';
 import { pool, tx } from '../db/client.js';
+import { logEvent, recordUpdated } from '../systems/eventlog.js';
 import { ToolError, type ToolCtx } from './registry.js';
 
 export type Committer = (c: pg.PoolClient, payload: any, ctx: ToolCtx) => Promise<Record<string, unknown>>;
@@ -13,6 +14,7 @@ export function registerCommitter(tool: string, fn: Committer) {
 }
 
 export async function createPending(ctx: ToolCtx, tool: string, payload: unknown, summary: string) {
+  summary = summary.replace(/\.(\s*\.)+/g, '.').replace(/\s+/g, ' ').trim(); // "...symptom.." from model text ending in a period
   if (!committers.has(tool)) throw new Error(`no committer for ${tool}`);
   const r = await pool.query(
     `INSERT INTO ops.pending_actions (session_id, tool, payload, summary, created_by, expires_at)
@@ -20,6 +22,7 @@ export async function createPending(ctx: ToolCtx, tool: string, payload: unknown
     [ctx.sessionId, tool, payload, summary, ctx.userId, env.PENDING_ACTION_TTL_S],
   );
   const id: string = r.rows[0].id;
+  void logEvent({ category: 'action', message: `Prepared ${tool.replace('prepare_', '')}, awaiting spoken confirmation: ${summary}`, sessionId: ctx.sessionId, userId: ctx.userId, ref: id });
   ctx.emit('pending_action', { sessionId: ctx.sessionId, id, tool, summary, expiresInS: env.PENDING_ACTION_TTL_S });
   return {
     pending_action_id: id,
@@ -47,7 +50,12 @@ export async function confirmPending(ctx: ToolCtx, id: string): Promise<Outcome>
       await c.query(`UPDATE ops.pending_actions SET status = 'committed', result = $2 WHERE id = $1`, [id, record]);
       return { ok: true as const, tool: row.tool as string, record };
     });
-    if (out.ok) ctx.emit('action_committed', { sessionId: ctx.sessionId, id, tool: out.tool, record: out.record });
+    if (out.ok) {
+      ctx.emit('action_committed', { sessionId: ctx.sessionId, id, tool: out.tool, record: out.record });
+      const rid = String(out.record.id ?? out.record.work_order_id ?? '');
+      recordUpdated(String(out.record.kind ?? out.tool), rid, 'committed', ctx.userId);
+      void logEvent({ category: 'action', message: `Confirmed by user and committed: ${out.record.kind ?? out.tool} ${rid}`, sessionId: ctx.sessionId, userId: ctx.userId, ref: rid, data: out.record });
+    } else void logEvent({ level: 'warn', category: 'action', message: `Confirm rejected: ${out.reason}`, sessionId: ctx.sessionId, userId: ctx.userId, ref: id });
     return out;
   } catch (e) {
     // Committer failed: the transaction rolled back, the action stays pending and can be retried.
@@ -64,6 +72,7 @@ export async function cancelPending(ctx: ToolCtx, id: string): Promise<Outcome |
   );
   if (!r.rowCount) return { ok: false, reason: 'nothing pending with that id in this session' };
   ctx.emit('action_cancelled', { sessionId: ctx.sessionId, id });
+  void logEvent({ category: 'action', message: 'User declined; prepared action cancelled', sessionId: ctx.sessionId, userId: ctx.userId, ref: id });
   return { ok: true, cancelled: id };
 }
 

@@ -85,7 +85,7 @@ export async function search(a: SearchArgs): Promise<SearchResult> {
   const ids = [...fused.keys()];
   const rows = (
     await pool.query(
-      `SELECT c.id, c.citation, c.text, c.language, c.machine_id, c.approved, c.doc_date, d.type
+      `SELECT c.id, c.document_id, c.citation, c.text, c.language, c.machine_id, c.approved, c.doc_date, d.type
        FROM kb.chunks c JOIN kb.documents d ON d.id = c.document_id WHERE c.id = ANY($1)`,
       [ids],
     )
@@ -95,6 +95,7 @@ export async function search(a: SearchArgs): Promise<SearchResult> {
     let s = fused.get(Number(r.id))!;
     if (a.machineId && r.machine_id === a.machineId) s *= 1.3;
     if (r.type === 'fix') s *= r.approved ? 1.2 : 0.8;
+    else if (!r.approved) s *= 0.8; // e.g. voice chats not yet reviewed
     return { r, s };
   });
   scored.sort((x, y) => y.s - x.s);
@@ -109,7 +110,9 @@ export async function search(a: SearchArgs): Promise<SearchResult> {
       date: r.doc_date ?? null,
       snippet: truncateWords(r.text),
       score: Number(s.toFixed(4)),
-      ...(r.type === 'fix' && !r.approved ? { unverified: true } : {}),
+      ...(!r.approved ? { unverified: true } : {}),
+      docId: r.document_id,
+      chunkId: Number(r.id),
     }));
   // Confident = at least one result that more than one retrieval leg agreed on (or a strong single-leg hit).
   const confident = results.length > 0 && results[0].score >= 2 * env.RETRIEVAL_MIN_SCORE;
